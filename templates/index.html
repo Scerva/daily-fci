@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FCI-G Daily</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f8f9fa;
+      color: #212529;
+    }
+    header {
+      background: #fff;
+      border-bottom: 1px solid #dee2e6;
+      padding: 18px 32px;
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 600; }
+    header span { font-size: 0.8rem; color: #6c757d; }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px 24px 48px; }
+    .card {
+      background: #fff;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      padding: 8px 12px 16px;
+      margin-bottom: 20px;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 10px 4px 4px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      background: #fff;
+      cursor: pointer;
+      text-decoration: none;
+      color: #495057;
+      transition: background 0.12s;
+    }
+    .btn:hover { background: #f1f3f5; }
+    .note {
+      font-size: 0.75rem;
+      color: #6c757d;
+      padding: 4px 4px 0;
+    }
+    .chart { width: 100%; }
+    footer {
+      border-top: 1px solid #dee2e6;
+      background: #fff;
+      padding: 28px 32px 36px;
+      margin-top: 8px;
+    }
+    .footer-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    footer h2 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #495057;
+      margin-bottom: 10px;
+    }
+    footer p {
+      font-size: 0.8rem;
+      color: #6c757d;
+      line-height: 1.65;
+      max-width: 860px;
+      margin-bottom: 16px;
+    }
+    footer p:last-child { margin-bottom: 0; }
+    footer a { color: #495057; }
+    footer a:hover { color: #212529; }
+    .citation {
+      font-size: 0.78rem;
+      color: #6c757d;
+      font-style: italic;
+      border-left: 3px solid #dee2e6;
+      padding-left: 12px;
+      max-width: 860px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Financial Conditions Impulse on Growth (FCI-G) &mdash; Daily</h1>
+    <span>Last observation: {{ last_updated }}</span>
+  </header>
+
+  <main>
+    <!-- Hero: FCI-G timeseries -->
+    <div class="card">
+      <div id="chart-fci" class="chart"></div>
+      <p class="note">
+        Positive values = headwinds to GDP growth. Negative values = tailwinds.
+        Monthly/quarterly inputs carried forward at last available observation.
+        3-month changes computed over rolling 63-business-day windows.
+      </p>
+    </div>
+
+    <!-- Contributions stacked bar -->
+    <div class="card">
+      <div id="chart-contrib" class="chart"></div>
+    </div>
+
+    <!-- Export toolbar -->
+    <div class="toolbar">
+      <a class="btn" href="/export/inputs" download>
+        &#8659; Input Data (CSV)
+      </a>
+      <a class="btn" href="/export/contributions" download>
+        &#8659; Contributions (CSV)
+      </a>
+      <button class="btn" onclick="refreshData()">
+        &#8635; Refresh Data
+      </button>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <h2>About the Model</h2>
+      <p>
+        The Financial Conditions Impulse on Growth (FCI-G) measures how much current financial
+        conditions are expected to add to or subtract from real GDP growth over the following year,
+        expressed in percentage points. It is computed as the weighted sum of 3-month changes in
+        seven financial variables: the federal funds rate, the 10-year Treasury yield, the 30-year
+        fixed mortgage rate, the BBB corporate bond yield, equity prices (DJIA), house prices
+        (Zillow HPI), and the broad nominal dollar index.
+      </p>
+      <p>
+        Weights are taken from the impulse responses of GDP growth to each variable estimated in a
+        Vector Autoregression (VAR). Under the 3-year baseline, changes propagate through 12
+        quarterly lags; the 1-year variant uses the first 4 lags only. Monthly and quarterly inputs
+        are carried forward at the last available observation. In this daily implementation, one
+        &ldquo;quarter&rdquo; is defined as 63 business days, and rolling 63-business-day windows
+        replace calendar quarter-end averages throughout.
+      </p>
+      <p>
+        Positive FCI-G values represent headwinds to GDP growth; negative values represent
+        tailwinds. The official monthly series are published by the Federal Reserve Board and
+        shown here for reference (lighter traces).
+      </p>
+      <p class="citation">
+        Edge, R. M., and Rudd, J. B. (2023). &ldquo;A New Index to Measure U.S. Financial
+        Conditions.&rdquo; <em>FEDS Notes</em>. Board of Governors of the Federal Reserve System.
+        &mdash;
+        <a href="https://www.federalreserve.gov/econres/notes/feds-notes/a-new-index-to-measure-us-financial-conditions-20230630.html"
+           target="_blank" rel="noopener">Source &nearr;</a>
+        &nbsp;&middot;&nbsp;
+        <a href="https://www.federalreserve.gov/econres/notes/feds-notes/fci_g_public_monthly_3yr.csv"
+           target="_blank" rel="noopener">Official data (3yr) &nearr;</a>
+        &nbsp;&middot;&nbsp;
+        <a href="https://www.federalreserve.gov/econres/notes/feds-notes/fci_g_public_monthly_1yr.csv"
+           target="_blank" rel="noopener">Official data (1yr) &nearr;</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const fig1 = {{ fig1 | safe }};
+    const fig2 = {{ fig2 | safe }};
+
+    const layout1 = Object.assign({}, fig1.layout, { autosize: true });
+    const layout2 = Object.assign({}, fig2.layout, { autosize: true });
+    const cfg = { responsive: true, displayModeBar: true, modeBarButtonsToRemove: ['lasso2d','select2d'] };
+
+    Plotly.newPlot('chart-fci',    fig1.data, layout1, cfg);
+    Plotly.newPlot('chart-contrib', fig2.data, layout2, cfg);
+
+    function refreshData() {
+      fetch('/refresh', { method: 'POST' })
+        .then(() => location.reload());
+    }
+  </script>
+</body>
+</html>
